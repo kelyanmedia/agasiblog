@@ -1,0 +1,41 @@
+<!doctype html><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=block" rel="stylesheet">
+<style>
+*{box-sizing:border-box}html,body{margin:0;overflow:hidden}body{background:#f6f5f1;font-family:"Inter Tight","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.cover{position:relative;width:1200px;height:675px;display:flex}
+.cover__t{width:660px;padding:52px 40px 48px 56px;display:flex;flex-direction:column;justify-content:space-between}
+.cover__t small{font-size:22px;letter-spacing:-.005em;opacity:.75}
+.cover__t b{font-weight:500;letter-spacing:-.045em;line-height:.98}
+.cover svg{width:540px;height:675px;display:block}
+.fig{width:1200px;background:#f6f5f1;color:#141516;padding:44px 48px}
+.fig h1{margin:0 0 34px;font-size:40px;font-weight:500;letter-spacing:-.03em;line-height:1.1}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.steps div{height:230px;border:1.5px solid rgba(20,21,22,.18);border-radius:18px;padding:22px 24px;display:flex;flex-direction:column;justify-content:space-between;background:#fff}
+.steps i{font-style:normal;font-size:20px;color:#ff5a1f;font-weight:500}
+.steps b{display:block;font-size:27px;font-weight:500;letter-spacing:-.025em;line-height:1.1;margin-bottom:9px}
+.steps span{display:block;font-size:19px;line-height:1.3;color:rgba(20,21,22,.68)}
+.bar{height:84px;display:grid;grid-template-columns:360px 1fr;align-items:center;gap:24px;font-size:24px;line-height:1.15}
+.bar div{display:flex;align-items:center;gap:16px}.bar div i{display:block;height:44px;border-radius:6px;background:#141516}.bar:first-of-type div i{background:#ff5a1f}
+.bar b{font-weight:500;white-space:nowrap}
+</style><div id="r"></div><script>
+const D=JSON.parse(decodeURIComponent(location.hash.slice(1))),r=document.getElementById('r'),e=(s)=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+if(D.k==='cover'){
+  let s=2166136261;for(const c of D.slug)s=Math.imul(s^c.charCodeAt(0),16777619);const R=()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return(s>>>0)/4294967296};R();R();
+  const P={'Нейросети':['#141516','#fff',['#ff5a1f','#ecebe7','#33363b','#ff5a1f']],'Маркетинг и реклама':['#ff5a1f','#fff',['#141516','#ecebe7','#ff8a5c','#141516']],'SEO и GEO':['#ecebe7','#141516',['#ff5a1f','#141516','#cfcdc6','#141516']],'Работа и карьера':['#17264a','#fff',['#ff5a1f','#ecebe7','#2f4a8c','#8fb0ff']]}[D.cat]||['#141516','#fff',['#ff5a1f','#ecebe7','#33363b','#ff5a1f']];
+  const T=135,g=[];const pick=()=>P[2][Math.floor(R()*4)];
+  for(let y=0;y<5;y++)for(let x=0;x<4;x++){const X=x*T,Y=y*T,c=pick(),k=Math.floor(R()*9),q=Math.floor(R()*4)*90,tr=`transform="rotate(${q} ${X+T/2} ${Y+T/2})"`;let c2=pick();if(c2===c)c2=P[0];
+    if(k===0)continue;
+    if(k<=2)g.push(`<path ${tr} d="M${X} ${Y}h${T}a${T} ${T} 0 0 1 ${-T} ${T}z" fill="${c}"/>`);
+    else if(k===3)g.push(`<circle cx="${X+T/2}" cy="${Y+T/2}" r="${T/2}" fill="${c}"/>`);
+    else if(k===4)g.push(`<rect x="${X}" y="${Y}" width="${T}" height="${T}" fill="${c}"/><circle cx="${X+T/2}" cy="${Y+T/2}" r="${T/4}" fill="${c2}"/>`);
+    else if(k===5)g.push(`<path ${tr} d="M${X} ${Y+T/2}a${T/2} ${T/2} 0 0 1 ${T} 0z" fill="${c}"/><path ${tr} d="M${X} ${Y+T}a${T/2} ${T/2} 0 0 1 ${T} 0z" fill="${c2}"/>`);
+    else if(k===6)g.push(`<g ${tr}>${[0,1,2,3].map(i=>`<rect x="${X}" y="${Y+i*T/4}" width="${T}" height="${T/8}" fill="${c}"/>`).join('')}</g>`);
+    else if(k===7)g.push(`<path ${tr} d="M${X} ${Y}L${X+T} ${Y+T}H${X}z" fill="${c}"/>`);
+    else g.push(`<g fill="${c}">${[0,1,2].flatMap(i=>[0,1,2].map(j=>`<circle cx="${X+T/6+i*T/3}" cy="${Y+T/6+j*T/3}" r="${T/11}"/>`)).join('')}</g>`);}
+  const n=D.t.length,w=Math.max(...D.t.split(' ').map(x=>x.length)),fs=Math.min(n<22?96:n<34?80:n<50?68:58,Math.floor(1010/Math.max(w,1)));
+  r.innerHTML=`<div class="cover" style="background:${P[0]};color:${P[1]}"><div class="cover__t"><small>${e(D.cat)}</small><b style="font-size:${fs}px">${e(D.t)}</b><small>agasiarakelyan.com</small></div><svg viewBox="0 0 540 675">${g.join('')}</svg></div>`;
+}else if(D.k==='steps')r.innerHTML=`<div class="fig"><h1>${e(D.t)}</h1><div class="steps">${D.rows.map((x,i)=>`<div><i>${i+1}</i><p style="margin:0"><b>${e(x[0])}</b><span>${e(x[1]||'')}</span></p></div>`).join('')}</div></div>`;
+else if(D.k==='bars'){const v=D.rows.map(x=>parseFloat(String(x[1]).replace(/\s/g,'').replace(',','.'))),m=Math.max(...v);r.innerHTML=`<div class="fig"><h1>${e(D.t)}</h1>${D.rows.map((x,i)=>`<div class="bar"><span>${e(x[0])}</span><div><i style="width:${Math.max(6,v[i]/m*520)}px"></i><b>${e(x[1])} ${e(D.unit||'')}</b></div></div>`).join('')}</div>`}
+else if(D.k==='og')r.innerHTML=`<div style="width:1200px;height:630px;background:#080d12;color:#fff;position:relative;overflow:hidden"><img src="../assets/img/agasi/hero.webp" style="position:absolute;right:20px;bottom:-20px;height:620px;-webkit-mask-image:radial-gradient(ellipse 50% 56% at 50% 46%,#000 62%,transparent 100%)"><div style="position:absolute;left:64px;bottom:60px;font-size:124px;font-weight:500;letter-spacing:-.055em;line-height:.92">Агаси<br>Аракелян<p style="margin:26px 0 0;font-size:32px;font-weight:400;letter-spacing:-.01em;line-height:1.3;color:rgba(255,255,255,.7)">Маркетинг, нейросети, карьера</p></div></div>`;
+else if(D.k==='avatar')r.innerHTML=`<div style="width:240px;height:240px;background:#0a0f14;overflow:hidden;position:relative"><img src="../assets/img/agasi/hero.webp" style="position:absolute;width:560px;left:-172px;top:-40px"></div>`;
+</script>

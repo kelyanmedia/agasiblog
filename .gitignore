@@ -1,0 +1,13 @@
+.DS_Store
+.claude/
+# черновики и прошлые версии
+_old/
+_v2/
+# фото из исходного шаблона, на сайте не используются
+/assets/img/hero.webp
+/assets/img/robe.webp
+/assets/img/sign.webp
+/assets/img/stage.webp
+dist/
+# внутренний план, в публичный репозиторий не кладём
+content/plan.md
