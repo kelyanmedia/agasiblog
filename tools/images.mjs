@@ -32,5 +32,22 @@ async function worker(n) {
   }
 }
 await Promise.all([0, 1, 2, 3, 4].map(worker));
+// уменьшенные обложки для карточек: в ленте блога их больше шестидесяти
+for (const d of fs.readdirSync(path.join(ROOT, 'assets/img/blog'))) {
+  const big = path.join(ROOT, 'assets/img/blog', d, 'cover.jpg'), small = big.replace('cover.jpg', 'cover-s.jpg');
+  if (fs.existsSync(big) && (!fs.existsSync(small) || fs.statSync(small).mtimeMs < fs.statSync(big).mtimeMs)) { await run('sips', ['-Z', '640', '-s', 'format', 'jpeg', '-s', 'formatOptions', '70', big, '--out', small]); done++; }
+}
+// значки сайта: поиску нужны png и ico, одного svg мало
+const ico = path.join(ROOT, 'assets/img/favicon.ico');
+if (!fs.existsSync(ico)) {
+  const svg = path.join(ROOT, 'assets/img/favicon.svg'), page = path.join(tmp, 'icon.html'), shot = path.join(tmp, 'icon.png');
+  fs.writeFileSync(page, `<style>*{margin:0}svg{display:block;width:512px;height:512px}</style>${fs.readFileSync(svg, 'utf8')}`);
+  await run(CHROME, ['--headless=new', '--hide-scrollbars', '--no-first-run', '--default-background-color=00000000', `--user-data-dir=${path.join(tmp, 'icon')}`, '--window-size=512,512', `--screenshot=${shot}`, 'file://' + page]);
+  for (const s of [120, 180]) await run('sips', ['-z', s, s, shot, '--out', path.join(ROOT, `assets/img/favicon-${s}.png`)].map(String));
+  await run('sips', ['-z', '48', '48', shot, '--out', path.join(tmp, '48.png')]);
+  const png = fs.readFileSync(path.join(tmp, '48.png')), head = Buffer.alloc(22);
+  head.writeUInt16LE(1, 2); head.writeUInt16LE(1, 4); head[6] = 48; head[7] = 48; head.writeUInt16LE(1, 10); head.writeUInt16LE(32, 12); head.writeUInt32LE(png.length, 14); head.writeUInt32LE(22, 18);
+  fs.writeFileSync(ico, Buffer.concat([head, png])); done++;
+}
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(`Нарисовано картинок: ${done}`);

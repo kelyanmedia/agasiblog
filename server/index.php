@@ -26,6 +26,10 @@ if ($path === '' || $path === 'index.php') {
     if ($path === 'index.php') go('/');
     page('index.html');
 }
+foreach ($MOVED['query'][$path] ?? [] as $key => $to) {
+    $v = $_GET[$key] ?? null;
+    if (is_string($v) && isset($to[$v])) go($to[$v]);
+}
 if (isset($MOVED['temp'][$path])) go($MOVED['temp'][$path], 302);
 if (isset($MOVED['exact'][$path])) go($MOVED['exact'][$path]);
 if (preg_match('#^([a-z0-9-]+)/(feed|amp|embed)$#', $path, $m) && is_file(__DIR__ . "/$m[1]/index.html")) go("/$m[1]/");
