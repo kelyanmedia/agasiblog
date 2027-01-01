@@ -20,6 +20,19 @@ const MOVED = {
   'category/biznes': '/blog/?cat=Бизнес', 'category/filosofiya': '/blog/?cat=Философия', 'tag/dengi': '/blog/', 'tag/prodaji': '/blog/', 'tag/nablyudenye': '/blog/',
 };
 
+// только для своего сервера (node tools/build.mjs --server)
+const MOVED_PREFIX = { lessons: '/materials.html#course', category: '/blog/', tag: '/blog/', author: '/path.html', 'blog/page': '/blog/', feed: '/rss.xml', 'comments/feed': '/rss.xml' };
+Object.assign(MOVED, { 'privet-mir': '/blog/', 'sample-page': '/', 'glavnaya-2': '/', 'sitemap_index.xml': '/sitemap.xml',
+  ...Object.fromEntries(['', '-posts-post-1', '-posts-page-1', '-posts-lesson-1', '-taxonomies-category-1', '-taxonomies-post_tag-1', '-users-1'].map((n) => [`wp-sitemap${n}.xml`, '/sitemap.xml'])) });
+// экзамен может вернуться на новый сайт, поэтому переезд временный (302)
+const MOVED_TEMP = { exam: '/materials.html#course', 'exam-results': '/materials.html#course' };
+// короткие ссылки WordPress /?p=ID
+const WP_IDS = { 440: 'lessons/kompetentnost-izmeryaetsya-tolko-rezultatami', 409: 'lessons/urok-1', 474: 'lessons/9-urok-kem-byt-cherez-10-let-professii-kotorye-ne-ischeznut',
+  406: 'lessons', 403: 'uroki', 336: 'effekt-danninga-kryugera', 286: 'blog', 122: '', 387: 'problema-v-tom-chto-ty-ne-boishsya-prosrat-zhizn', 383: 'ne-bojsya-govorit-net',
+  381: 'kak-zhazhda-menyaet-dohoda-na-cheloveka', 378: 'kak-najti-svoe-prizvanie', 376: 'chuvstvovat-sebya-odinokim-eto-nezrelost-lichnosti', 373: 'fenomen-vozrastnoj-tropnosti-k-informaczii',
+  371: 'pro-ego-sostoyanie', 369: 'prostraivaj-svoyu-lichnost-odin-i-otsekaj-chuzhakov', 367: 'u-vas-ogranichennyj-nejroresurs', 365: 'soglasis-s-soboj-i-pobedish-tysyachu-bitv',
+  363: 'kogda-ty-vybiraesh-odno-ty-ubiraesh-absolyutno-vse-ostalnoe', 234: 'privet-mir-6', 233: 'privet-mir-5', 232: 'privet-mir-4', 231: 'privet-mir-3', 230: 'privet-mir-2' };
+
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const write = (f, s) => { const p = path.join(OUT, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, s); };
 const strip = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
@@ -179,7 +192,13 @@ write('blog/index.html', shell({
 </div></section>
 </main>` }));
 
-for (const [from, to] of Object.entries(MOVED)) if (!fs.existsSync(path.join(OUT, from, 'index.html'))) {
+if (process.argv.includes('--server')) {
+  // на своём сервере старые адреса переезжают настоящим 301, его отдаёт index.php
+  const enc = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, encodeURI(v)]));
+  const ids = Object.fromEntries(Object.entries(WP_IDS).map(([id, slug]) => [id, MOVED[slug] || (slug ? `/${slug}/` : '/')]));
+  const php = read('server/index.php').replace('/*MOVED*/', () => JSON.stringify({ exact: enc(MOVED), prefix: enc(MOVED_PREFIX), temp: MOVED_TEMP, ids: enc(ids) }, null, 1));
+  write('index.php', php);
+} else for (const [from, to] of Object.entries(MOVED)) if (!from.endsWith('.xml') && !fs.existsSync(path.join(OUT, from, 'index.html'))) {
   const u = encodeURI(to);
   write(`${from}/index.html`, `<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Страница переехала</title><link rel="canonical" href="${SITE}${u}"><meta http-equiv="refresh" content="0;url=${u}"></head><body><a href="${u}">Страница переехала</a></body></html>`);
 }
