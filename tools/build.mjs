@@ -2,6 +2,7 @@
 // Статьи: content/articles/*.md, заметки со старого сайта: content/notes.json. Зависимостей нет.
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { parseArticle, mdToHtml, esc } from './md.mjs';
 import { COMPANIES, COMPANY_SEO, LESSONS, CATS, catUrl, companyUrl, header, footer, socialCards, reelCards, panels, companyMain, lessonCards, courseMain, lessonMain } from './site.mjs';
@@ -71,10 +72,12 @@ for (const a of articles) {
 
 /* ---------- общая обёртка ---------- */
 const EYE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></svg>';
-const FAVICONS = `<link rel="icon" href="/favicon.ico" sizes="48x48">
-<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
-<link rel="icon" href="/assets/img/favicon-120.png" type="image/png" sizes="120x120">
-<link rel="apple-touch-icon" href="/assets/img/favicon-180.png">`;
+// номер меняется только вместе с картинкой, чтобы браузеры не держали старый значок
+const ICON_V = crypto.createHash('sha1').update(read('assets/img/favicon.svg')).digest('hex').slice(0, 6);
+const FAVICONS = `<link rel="icon" href="/favicon.ico?v=${ICON_V}" sizes="48x48">
+<link rel="icon" href="/assets/img/favicon.svg?v=${ICON_V}" type="image/svg+xml">
+<link rel="icon" href="/assets/img/favicon-120.png?v=${ICON_V}" type="image/png" sizes="120x120">
+<link rel="apple-touch-icon" href="/assets/img/favicon-180.png?v=${ICON_V}">`;
 // счётчик работает только на основном домене, чтобы копия на Vercel и локальный сайт не портили статистику
 const METRIKA = CFG.metrika ? `<script>if(location.hostname==='${new URL(SITE).hostname}'){window.YM_ID=${CFG.metrika};(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,'script','https://mc.yandex.ru/metrika/tag.js?id=${CFG.metrika}','ym');ym(${CFG.metrika},'init',{ssr:true,webvisor:true,clickmap:true,referrer:document.referrer,url:location.href,accurateTrackBounce:true,trackLinks:true})}</script>` : '';
 const METRIKA_NS = CFG.metrika ? `<noscript><div><img src="https://mc.yandex.ru/watch/${CFG.metrika}" style="position:absolute;left:-9999px" alt=""></div></noscript>` : '';
