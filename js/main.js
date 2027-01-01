@@ -275,9 +275,32 @@ function onScroll() {
   addEventListener('scroll', run, { passive: true }); run();
 }
 
-/* ---------- Цели Яндекс Метрики: что люди нажимают ---------- */
+/* ---------- Свой счётчик для админки: без имён и IP, только случайный номер в браузере ---------- */
+let hit = () => {};
+function stat() {
+  if (!window.STAT || navigator.webdriver || !navigator.sendBeacon) return;
+  const HALF = 30 * 60000, now = Date.now(), id = () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => (b % 36).toString(36)).join('');
+  let v, s, fresh;
+  try {
+    if (localStorage.getItem('nostat')) return; // браузер, где открывали админку, не считаем
+    v = localStorage.getItem('stat_v'); fresh = !v;
+    if (!v) localStorage.setItem('stat_v', v = id());
+    const [old, t] = (localStorage.getItem('stat_s') || '').split('.');
+    s = old && now - t < HALF ? old : id();
+  } catch { return; }
+  const keep = () => { try { localStorage.setItem('stat_s', `${s}.${Date.now()}`); } catch { /* место кончилось */ } };
+  hit = (o) => { keep(); navigator.sendBeacon(window.STAT, JSON.stringify({ p: location.pathname, v, s, ...o })); };
+  hit({ k: 'v', r: document.referrer, u: new URLSearchParams(location.search).get('utm_source') || '', z: Intl.DateTimeFormat().resolvedOptions().timeZone || '', ...(fresh ? { n: 1 } : {}) });
+  // время считаем, только пока страница на экране
+  let from = document.hidden ? 0 : now;
+  const flush = () => { if (!from) return; const x = Math.round((Date.now() - from) / 1000); from = 0; if (x > 0) hit({ k: 't', x }); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else from = Date.now(); });
+  addEventListener('pagehide', flush);
+}
+
+/* ---------- Цели: что люди нажимают ---------- */
 function goals() {
-  const goal = (name) => { if (window.ym && window.YM_ID) ym(window.YM_ID, 'reachGoal', name); };
+  const goal = (name) => { hit({ k: 'g', g: name }); if (window.ym && window.YM_ID) ym(window.YM_ID, 'reachGoal', name); };
   document.addEventListener('click', (e) => {
     const a = e.target.closest('a[href]');
     if (!a) { if (e.target.closest('[data-copy]')) goal('copy_prompt'); return; }
@@ -303,5 +326,6 @@ chapters();
 accordion();
 magnet();
 onScroll();
+stat();
 goals();
 start();

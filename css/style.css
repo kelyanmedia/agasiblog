@@ -1162,3 +1162,14 @@ a.store { border-style: solid; } a.store:hover { background: var(--accent); bord
 @media (max-width: 480px) { .phero--post h1 { font-size: 9vw; } }
 /* на телефоне широкие кейсы стоят столбиком: картинка целиком, подпись под ней */
 @media (max-width: 599px) { .ccases--wide .ccase { display: flex; } .ccases--wide .ccase__img { aspect-ratio: var(--ar); min-height: 0; } }
+/* схемы в статьях из админки: то же, что на нарисованных картинках, только текстом */
+.fig { padding: 28px 30px; border-radius: 16px; background: #f6f5f1; border: 1px solid var(--line-dark); }
+.fig__t { display: block; margin-bottom: 20px; font-size: 1.25em; font-weight: 500; line-height: 1.15; letter-spacing: -.025em; color: var(--ink); }
+.txt .fig__steps, .txt .fig__bars { margin: 0; padding: 0; list-style: none; }
+.fig__steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; counter-reset: s; }
+.txt .fig__steps li { display: flex; flex-direction: column; margin: 0; padding: 16px 18px; border-radius: 14px; background: #fff; border: 1px solid var(--line-dark); counter-increment: s; }
+.fig__steps li::before { content: counter(s); margin-bottom: 18px; font-size: 15px; font-weight: 500; color: #d3420c; }
+.fig__steps b { font-weight: 500; line-height: 1.2; color: var(--ink); } .fig__steps span { margin-top: 6px; font-size: .82em; line-height: 1.35; color: var(--muted-dark); }
+.txt .fig__bars li { display: grid; grid-template-columns: minmax(110px, 34%) 1fr auto; align-items: center; gap: 14px; margin: 0 0 12px; font-size: .9em; line-height: 1.2; }
+.fig__bars i { display: block; height: 26px; border-radius: 4px; background: var(--ink); } .fig__bars li:first-child i { background: var(--accent); } .fig__bars b { font-weight: 500; white-space: nowrap; color: var(--ink); }
+@media (max-width: 600px) { .fig { padding: 20px; } .txt .fig__bars li { grid-template-columns: 1fr auto; gap: 6px 12px; } .fig__bars i { grid-column: 1 / -1; grid-row: 2; height: 16px; } }

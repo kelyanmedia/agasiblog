@@ -18,12 +18,20 @@ export function parseArticle(src, file = '') {
   a.figs = [...a.body.matchAll(/^:::(steps|bars) (.*)\n([\s\S]*?)\n:::$/gm)].map(([, type, title, body]) => { const rows = body.split('\n').map((r) => r.split('|').map((x) => x.trim())); return { type, title, rows, id: figId(type, title, rows) }; });
   return a;
 }
+const safeUrl = (u) => !/^\s*(javascript|data|vbscript):/i.test(u);
 const inline = (s) => esc(s)
   .replace(/`([^`]+)`/g, '<code>$1</code>')
-  .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, t, u) => `<a href="${u}"${/^https?:/.test(u) ? ' target="_blank" rel="noopener"' : ''}>${t}</a>`)
+  .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, t, u) => !safeUrl(u) ? t : `<a href="${u}"${/^https?:/.test(u) ? ' target="_blank" rel="noopener"' : ''}>${t}</a>`)
   .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/(^|[\s(«])\*([^*\n]+)\*/g, '$1<em>$2</em>');
 
-export function mdToHtml(md, slug) {
+// схема, для которой нет нарисованной картинки (статья из админки): собирается прямо в странице
+const liveFig = (type, head, rows, unit, cap) => {
+  if (type === 'steps') return `<figure class="fig"><b class="fig__t">${esc(head)}</b><ol class="fig__steps">${rows.map((r) => `<li><b>${esc(r[0])}</b>${r[1] ? `<span>${esc(r[1])}</span>` : ''}</li>`).join('')}</ol>${cap}</figure>`;
+  const v = rows.map((r) => parseFloat(String(r[1]).replace(/\s/g, '').replace(',', '.')) || 0), m = Math.max(...v, 1e-9);
+  return `<figure class="fig"><b class="fig__t">${esc(head)}</b><ul class="fig__bars">${rows.map((r, i) => `<li><span>${esc(r[0])}</span><i style="width:${Math.max(2, v[i] / m * 100).toFixed(1)}%"></i><b>${esc(r[1] || '')} ${esc(unit)}</b></li>`).join('')}</ul>${cap}</figure>`;
+};
+
+export function mdToHtml(md, slug, root) {
   const L = md.split('\n'), out = [], toc = [], faq = [], used = {};
   let i = 0, inFaq = false, q = null;
   const id = (t) => { let s = slugify(t) || 'r'; used[s] = (used[s] || 0) + 1; return used[s] > 1 ? `${s}-${used[s]}` : s; };
@@ -42,6 +50,7 @@ export function mdToHtml(md, slug) {
         const [head, unit = '', source = ''] = title.split('|').map((x) => x.trim());
         const alt = head + ': ' + rows.map((r) => r.join(' — ') + (type === 'bars' && unit ? ` ${unit}` : '')).join('; ');
         const src = `assets/img/blog/${slug}/${figId(type, title, rows)}.jpg`;
+        if (root && !fs.existsSync(path.join(root, src))) { out.push(liveFig(type, head, rows, unit, source ? `<figcaption>${inline(source)}</figcaption>` : '')); continue; }
         out.push(`<figure><img src="${src}" width="1200" height="${figHeight(type, rows)}" alt="${esc(alt)}" loading="lazy"><figcaption>${esc(head)}${source ? `. ${inline(source)}` : ''}</figcaption></figure>`);
       } else if (type === 'prompt') out.push(`<div class="promptbox"><div class="promptbox__h"><b>${esc(title || 'Промпт')}</b><button type="button" data-copy>Скопировать</button></div><pre>${esc(body.join('\n').trim())}</pre></div>`);
       else if (type === 'check') out.push(`<div class="checkbox"><b>${esc(title)}</b><ul>${body.filter((x) => x.trim()).map((x) => `<li>${inline(x.replace(/^[-*]\s*/, ''))}</li>`).join('')}</ul></div>`);
@@ -54,6 +63,12 @@ export function mdToHtml(md, slug) {
       else { if (inFaq) { q = { q: plain(m[2]), a: '' }; faq.push(q); } out.push(`<h3>${inline(m[2])}</h3>`); }
       continue;
     }
+    if ((m = l.match(/^!\[([^\]]*)\]\(([^)\s]+)\)\s*$/))) {
+      i++;
+      const size = m[2].match(/-(\d+)x(\d+)\.\w+$/);
+      if (safeUrl(m[2])) out.push(`<figure><img src="${esc(m[2])}"${size ? ` width="${size[1]}" height="${size[2]}"` : ''} alt="${esc(m[1])}" loading="lazy">${m[1] ? `<figcaption>${esc(m[1])}</figcaption>` : ''}</figure>`);
+      continue;
+    }
     if (/^\|/.test(l)) {
       const rows = []; while (i < L.length && /^\|/.test(L[i])) rows.push(L[i++].replace(/^\||\|$/g, '').split('|').map((x) => x.trim()));
       const body = rows.slice(2);
@@ -63,7 +78,7 @@ export function mdToHtml(md, slug) {
     if (/^[-*]\s+/.test(l)) { out.push(list(/^[-*]\s+/, 'ul')); continue; }
     if (/^\d+\.\s+/.test(l)) { out.push(list(/^\d+\.\s+/, 'ol')); continue; }
     if (/^>\s?/.test(l)) { const b = []; while (i < L.length && /^>\s?/.test(L[i])) b.push(L[i++].replace(/^>\s?/, '')); out.push(`<blockquote><p>${inline(b.join(' '))}</p></blockquote>`); continue; }
-    const b = []; while (i < L.length && L[i].trim() && !/^(:::|##|\||[-*]\s|\d+\.\s|>)/.test(L[i])) b.push(L[i++]);
+    const b = []; while (i < L.length && L[i].trim() && !/^(:::|##|!\[|\||[-*]\s|\d+\.\s|>)/.test(L[i])) b.push(L[i++]);
     if (!b.length) { b.push(L[i++]); }
     const t = b.join(' '); if (inFaq && q) q.a += (q.a ? ' ' : '') + plain(t);
     out.push(`<p>${inline(t)}</p>`);

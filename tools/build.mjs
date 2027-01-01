@@ -10,7 +10,12 @@ import { COMPANIES, COMPANY_SEO, LESSONS, CATS, catUrl, companyUrl, header, foot
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'dist');
 const SITE = 'https://agasiarakelyan.com';
-const V = Date.now().toString(36);
+const SERVER = process.argv.includes('--server');
+// данные админки: статьи, обложки, картинки, скрытые страницы. Есть только на своём сервере
+const DATA = process.env.SITE_DATA && fs.existsSync(process.env.SITE_DATA) ? process.env.SITE_DATA : '';
+const TODAY = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tashkent' });
+// номер меняется только вместе с файлами, поэтому повторная сборка не сбрасывает кэш у читателей
+const V = crypto.createHash('sha1').update(['css/style.css', 'js/main.js'].map((f) => fs.readFileSync(path.join(ROOT, f))).join()).digest('hex').slice(0, 8);
 const CFG = JSON.parse(fs.readFileSync(path.join(ROOT, 'content/site.json'), 'utf8')); // счётчик и коды подтверждения, все публичные
 const AUTHOR = { '@type': 'Person', '@id': SITE + '/#agasi', name: 'Агаси Аракелян', alternateName: ['Agasi Arakelyan', 'Agassi Arakelyan'], url: SITE + '/path/', jobTitle: 'Основатель KelyanMedia', image: SITE + '/assets/img/agasi/hero.webp',
   description: 'Предприниматель из Ташкента, основатель маркетингового агентства KelyanMedia. Развивает Enter Group Media, Enter Group Events и WhiteWay, ведёт блог о нейросетях, маркетинге и карьере.',
@@ -49,22 +54,46 @@ const ruDate = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('ru-RU', { d
 const num = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, ' ');
 
 /* ---------- данные ---------- */
-const notes = JSON.parse(read('content/notes.json')).map((p) => ({ ...p, url: `/${p.slug}/`, kind: 'note', description: cut(strip(p.html), 155), html: p.html.replace(/src="assets/g, 'src="/assets') }));
+const warnings = [], problems = [];
+let hidden = [];
+try { hidden = DATA ? JSON.parse(fs.readFileSync(path.join(DATA, 'hidden.json'), 'utf8')) : []; } catch { /* ничего не скрыто */ }
+const notes = JSON.parse(read('content/notes.json')).filter((p) => !hidden.includes(p.slug)).map((p) => ({ ...p, url: `/${p.slug}/`, kind: 'note', description: cut(strip(p.html), 155), html: p.html.replace(/src="assets/g, 'src="/assets') }));
 const dir = path.join(ROOT, 'content/articles');
-const articles = fs.readdirSync(dir).filter((f) => f.endsWith('.md')).map((f) => {
-  const a = parseArticle(fs.readFileSync(path.join(dir, f), 'utf8'), f);
-  a.slug ||= f.replace(/\.md$/, ''); a.url = `/blog/${a.slug}/`; a.kind = 'article'; a.views = 0;
+const own = DATA && fs.existsSync(path.join(DATA, 'articles')) ? path.join(DATA, 'articles') : '';
+const files = new Map(fs.readdirSync(dir).filter((f) => f.endsWith('.md')).map((f) => [f, path.join(dir, f)]));
+// статья из админки с тем же именем заменяет статью из репозитория
+if (own) for (const f of fs.readdirSync(own)) if (f.endsWith('.md')) files.set(f, path.join(own, f));
+const covers = [];
+const articles = [...files].map(([f, file]) => {
+  let a;
+  const mine = own && file.startsWith(own);
+  try { a = parseArticle(fs.readFileSync(file, 'utf8'), f); } catch (e) { if (!mine) throw e; warnings.push(`${f}: ${e.message}, статья пропущена`); return null; }
+  a.slug = mine ? f.replace(/\.md$/, '') : a.slug || f.replace(/\.md$/, '');
+  if (a.status === 'draft' || hidden.includes(a.slug) || a.date > TODAY) return null;
+  if (mine && (!CATS[a.cat] || !a.title || !a.description || !/^\d{4}-\d\d-\d\d$/.test(a.date || ''))) { warnings.push(`${a.slug}: заполнены не все поля, статья пропущена`); return null; }
+  a.mine = mine; a.url = `/blog/${a.slug}/`; a.kind = 'article'; a.views = 0;
   a.cover = `assets/img/blog/${a.slug}/cover.jpg`;
+  const big = DATA && path.join(DATA, 'covers', a.slug, 'cover.jpg');
+  if (big && fs.existsSync(big)) {
+    // имя файла меняется вместе с картинкой, иначе браузеры и соцсети покажут старую обложку
+    a.cover = `assets/img/blog/${a.slug}/cover-${crypto.createHash('sha1').update(fs.readFileSync(big)).digest('hex').slice(0, 8)}.jpg`;
+    covers.push([big, a.cover], [big.replace('cover.jpg', 'cover-s.jpg'), a.cover.replace('.jpg', '-s.jpg')]);
+  } else if (mine && !fs.existsSync(path.join(ROOT, a.cover))) a.cover = '';
   return a;
-}).sort((x, y) => y.date.localeCompare(x.date) || (+x.order || 99) - (+y.order || 99));
+}).filter(Boolean).sort((x, y) => y.date.localeCompare(x.date) || (+x.order || 99) - (+y.order || 99));
 const all = [...articles, ...notes];
 const bySlug = Object.fromEntries(all.map((a) => [a.slug, a]));
 
 for (const c of new Set(all.map((a) => a.cat).filter(Boolean))) if (!CATS[c]) throw new Error(`Рубрики «${c}» нет в tools/site.mjs`);
 
 /* ---------- проверки: битые ссылки и картинки не должны уехать на сайт ---------- */
-const problems = [];
+const unlink = (s, re) => s.replace(re, (all, t, slug) => (bySlug[slug] ? all : t));
+if (DATA) for (const a of all) {
+  // ссылки на скрытые статьи и черновики превращаются в обычный текст
+  if (a.body) a.body = unlink(a.body, /(?<!!)\[([^\]]+)\]\(\/blog\/([^/)]+)\/?\)/g);
+}
 for (const a of articles) {
+  if (a.mine) continue;
   for (const k of ['title', 'description', 'cat', 'tag', 'date', 'covertext']) if (!a[k]) problems.push(`${a.slug}: нет поля ${k}`);
   if (!fs.existsSync(path.join(ROOT, a.cover))) problems.push(`${a.slug}: нет обложки`);
   for (const m of a.body.matchAll(/\]\(\/blog\/([^/)]+)\/\)/g)) if (!bySlug[m[1]]) problems.push(`${a.slug}: ссылка на несуществующую статью ${m[1]}`);
@@ -80,6 +109,8 @@ const FAVICONS = `<link rel="icon" href="/favicon.ico?v=${ICON_V}" sizes="48x48"
 <link rel="apple-touch-icon" href="/assets/img/favicon-180.png?v=${ICON_V}">`;
 // счётчик работает только на основном домене, чтобы копия на Vercel и локальный сайт не портили статистику
 const METRIKA = CFG.metrika ? `<script>if(location.hostname==='${new URL(SITE).hostname}'){window.YM_ID=${CFG.metrika};(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,'script','https://mc.yandex.ru/metrika/tag.js?id=${CFG.metrika}','ym');ym(${CFG.metrika},'init',{ssr:true,webvisor:true,clickmap:true,referrer:document.referrer,url:location.href,accurateTrackBounce:true,trackLinks:true})}</script>` : '';
+// свой счётчик для админки работает только там, где есть PHP
+const STAT = SERVER ? `<script>window.STAT='/e.php'</script>` : '';
 const METRIKA_NS = CFG.metrika ? `<noscript><div><img src="https://mc.yandex.ru/watch/${CFG.metrika}" style="position:absolute;left:-9999px" alt=""></div></noscript>` : '';
 const headTags = ({ title, description, url, image, type = 'website', robots = 'index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1', extra = '' }) => `
 <meta name="robots" content="${robots}">
@@ -92,7 +123,7 @@ ${FAVICONS}
 <meta property="og:url" content="${SITE}${url}"><meta property="og:image" content="${SITE}/${image}">
 <meta name="twitter:card" content="summary_large_image">
 ${extra}
-${METRIKA}`;
+${STAT}${METRIKA}`;
 const shell = ({ title, description, url, image, type, nav, main, extra = '', robots }) => `<!doctype html>
 <html lang="ru">
 <head>
@@ -120,8 +151,8 @@ const crumbsLd = (items) => ({ '@type': 'BreadcrumbList', itemListElement: items
 const graph = (...g) => ld({ '@context': 'https://schema.org', '@graph': g });
 
 /* ---------- карточка статьи ---------- */
-const card = (p) => `<article class="pcard${p.kind === 'article' ? ' pcard--img' : ''}" data-cat="${esc(p.cat || '')}">
-  ${p.kind === 'article' ? `<div class="pcard__img"><img src="${p.cover.replace('cover.jpg', 'cover-s.jpg')}" width="640" height="360" alt="${esc(p.coveralt || p.title)}" loading="lazy"></div>` : ''}
+const card = (p) => `<article class="pcard${p.kind === 'article' && p.cover ? ' pcard--img' : ''}" data-cat="${esc(p.cat || '')}">
+  ${p.kind === 'article' && p.cover ? `<div class="pcard__img"><img src="${p.cover.replace('.jpg', '-s.jpg')}" width="640" height="360" alt="${esc(p.coveralt || p.title)}" loading="lazy"></div>` : ''}
   <div class="pcard__top">
     <h3><a href="${p.url}">${esc(p.title)}</a></h3>
     ${p.views ? `<span class="pcard__views">${EYE}${num(p.views)}</span>` : ''}
@@ -210,6 +241,11 @@ for (const name of PAGES) {
   write(name === 'index' || name === '404' ? name + '.html' : `${name}/index.html`, h);
 }
 
+if (DATA) {
+  for (const [from, to] of covers) if (fs.existsSync(from)) { fs.mkdirSync(path.dirname(path.join(OUT, to)), { recursive: true }); fs.copyFileSync(from, path.join(OUT, to)); }
+  if (fs.existsSync(path.join(DATA, 'uploads'))) fs.cpSync(path.join(DATA, 'uploads'), path.join(OUT, 'uploads'), { recursive: true });
+}
+
 /* ---------- компании, курс, уроки ---------- */
 COMPANIES.forEach((c, i) => {
   const [title, description] = COMPANY_SEO[c.slug], url = companyUrl(c);
@@ -219,8 +255,8 @@ COMPANIES.forEach((c, i) => {
 const videoLd = (l) => ({ '@type': 'VideoObject', '@id': SITE + l.url + '#video', name: l.t, description: l.about, thumbnailUrl: [`${SITE}/assets/img/yt/${l.id}.jpg`], uploadDate: l.date, duration: `PT${Math.floor(l.sec / 60)}M${l.sec % 60}S`, embedUrl: `https://www.youtube.com/embed/${l.id}`, url: SITE + l.url, inLanguage: 'ru', author: { '@id': SITE + '/#agasi' } });
 LESSONS.forEach((l, k) => {
   const bad = l.related.filter((s) => !bySlug[s]);
-  if (bad.length) problems.push(`${l.slug}: нет статей ${bad.join(', ')}`);
-  write(l.url + 'index.html', shell({ title: withName(l.t), description: cut(`${l.about} ${l.points.slice(0, 2).join('. ')}.`, 165), url: l.url, image: `assets/img/yt/${l.id}.jpg`, type: 'video.other', nav: 'materials', main: lessonMain(k, l.related.map((s) => card(bySlug[s])).join('\n')),
+  if (bad.length) (DATA ? warnings : problems).push(`${l.slug}: нет статей ${bad.join(', ')}`);
+  write(l.url + 'index.html', shell({ title: withName(l.t), description: cut(`${l.about} ${l.points.slice(0, 2).join('. ')}.`, 165), url: l.url, image: `assets/img/yt/${l.id}.jpg`, type: 'video.other', nav: 'materials', main: lessonMain(k, l.related.filter((s) => bySlug[s]).map((s) => card(bySlug[s])).join('\n')),
     extra: graph(videoLd(l), AUTHOR, crumbsLd([['Главная', '/'], ['Курс «Карьера в digital»', '/lessons/'], [l.t, l.url]])) }));
 });
 write('lessons/index.html', shell({ title: 'Бесплатный курс «Карьера в digital»: 9 видеоуроков', description: 'Бесплатный видеокурс для начинающих: найм, фриланс или бизнес, нужные навыки, резюме и собеседование, рост в компании, работа без выгорания.', url: '/lessons/', image: 'assets/img/og.jpg', nav: 'materials', main: courseMain(),
@@ -264,7 +300,10 @@ write('blog/index.html', shell({
 </div></section>
 </main>` }));
 
-if (process.argv.includes('--server')) {
+if (SERVER) {
+  fs.cpSync(path.join(ROOT, 'admin'), path.join(OUT, 'admin'), { recursive: true, filter: (s) => !s.endsWith('.DS_Store') });
+  write('admin/config.json', JSON.stringify({ site: SITE, metrika: CFG.metrika, cats: Object.keys(CATS), v: crypto.createHash('sha1').update(['app.js', 'style.css'].map((f) => fs.readFileSync(path.join(ROOT, 'admin', f))).join()).digest('hex').slice(0, 8) }));
+  write('e.php', read('server/e.php'));
   // на своём сервере старые адреса переезжают настоящим 301, его отдаёт index.php
   const enc = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, encodeURI(v)]));
   const ids = Object.fromEntries(Object.entries(WP_IDS).map(([id, slug]) => [id, MOVED[slug] || (slug ? `/${slug}/` : '/')]));
@@ -275,7 +314,7 @@ if (process.argv.includes('--server')) {
   write(from.endsWith('.html') ? from : `${from}/index.html`, `<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Страница переехала</title><link rel="canonical" href="${SITE}${u}"><meta http-equiv="refresh" content="0;url=${u}"></head><body><a href="${u}">Страница переехала</a></body></html>`);
 }
 
-const img = (p) => (p.kind === 'article' ? [p.cover, ...(p.figs || []).map((f) => `assets/img/blog/${p.slug}/${f.id}.jpg`)] : []);
+const img = (p) => (p.kind === 'article' && p.cover ? [p.cover, ...(p.figs || []).map((f) => `assets/img/blog/${p.slug}/${f.id}.jpg`).filter((f) => fs.existsSync(path.join(ROOT, f)))] : []);
 const newest = (list) => list.map((p) => p.updated || p.date).sort().at(-1);
 // lastmod — только там, где дата настоящая: иначе поисковики перестают ей верить
 const urls = [['/'], ['/blog/', newest(all)], ...catList.filter(({ posts }) => posts.length > 2).map(({ c, posts }) => [catUrl(c), newest(posts)]), ['/companies/'], ...COMPANIES.map((c) => [companyUrl(c), null, [c.wide]]), ['/lessons/'], ...LESSONS.map((l) => [l.url, null, [`assets/img/yt/${l.id}.jpg`]]),
@@ -292,5 +331,6 @@ write('llms.txt', `# Агаси Аракелян\n\n> Предпринимате
 
 const short = articles.map((a) => [a.slug, a.chars]).filter(([, n]) => n < 12000);
 console.log(`Готово: статей ${articles.length}, заметок ${notes.length}, адресов в карте ${urls.length}`);
-if (short.length) console.log('Короче 12 000 знаков:', short.map(([s, n]) => `${s} (${n})`).join(', '));
+if (short.length && !SERVER) console.log('Короче 12 000 знаков:', short.map(([s, n]) => `${s} (${n})`).join(', '));
+if (warnings.length) console.log('Заметки:\n' + warnings.join('\n'));
 if (problems.length) { console.log('ПРОБЛЕМЫ:\n' + problems.join('\n')); process.exitCode = 1; }
