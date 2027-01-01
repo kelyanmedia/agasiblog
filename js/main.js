@@ -116,8 +116,11 @@ function media(el) {
     if (el.classList.contains('is-playing')) return;
     el.classList.add('is-playing');
     if (video) return video.play().catch(() => {});
-    show(seq.length > 1 ? 1 : 0);
-    timer = setInterval(() => show((idx + 1) % seq.length), STEP);
+    // следующий кадр показываем, только когда он загрузился: иначе вместо фото видна чёрная рамка
+    imgs.forEach((im) => { im.loading = 'eager'; });
+    const next = () => { const n = (idx + 1) % seq.length; if (imgs[n].complete && imgs[n].naturalWidth) show(n); };
+    next();
+    timer = setInterval(next, STEP);
   };
   const stop = () => {
     el.classList.remove('is-playing');
