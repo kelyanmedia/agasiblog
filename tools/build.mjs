@@ -84,15 +84,10 @@ const shell = ({ title, description, url, image, type, nav, label, main, extra =
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Oswald:wght@700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=${V}">
-<noscript><style>.curtain{display:none}[data-reveal],[data-split] .w>span{opacity:1;transform:none}[data-clip]{clip-path:none}</style></noscript>${headTags({ title, description, url, image, type })}
+<noscript><style>[data-reveal],[data-split] .w>span{opacity:1;transform:none}[data-clip]{clip-path:none}</style></noscript>${headTags({ title, description, url, image, type })}
 ${extra}
 </head>
-<body data-nav="${nav}" data-label="${label}">
-<div class="curtain" id="curtain">
-  <div class="curtain__curve curtain__curve--top"></div>
-  <div class="curtain__word"><i></i><span></span></div>
-  <div class="curtain__curve"></div>
-</div>
+<body data-nav="${nav}">
 ${main}
 <script src="js/main.js?v=${V}"></script>
 </body>

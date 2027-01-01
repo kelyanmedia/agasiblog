@@ -170,11 +170,9 @@ const SOCIALS = [
     art: '<circle cx="19" cy="15" r="5"/><path d="M19 20v18h12v17M19 26l10 5"/><path d="M11 24v31M11 41h13M24 41v14"/><rect x="40" y="21" width="15" height="11" rx="2.500"/><path d="M40 26.500l-6-3.500v7z"/><path d="M47.500 32v13M47.500 45l-7 11M47.500 45l7 11"/><circle class="rec" cx="51" cy="25" r="1.800"/>',
     icon: '<rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="m10 9.2 5 2.8-5 2.8Z" fill="currentColor" stroke="none"/>' },
 ];
-const PRELOAD_WORDS = ['SEO?', 'Медиа?', 'Ивенты?', 'SMM?', 'Это всё — мои компании'];
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const pad2 = (n) => String(n).padStart(2, '0');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -250,7 +248,7 @@ function layout() {
   // header switches to dark ink while it sits over a light section
   const header = $('.header');
   const tone = () => {
-    const el = document.elementsFromPoint(innerWidth / 2, 36).find((n) => !header.contains(n) && !n.closest('.curtain,.menu'));
+    const el = document.elementsFromPoint(innerWidth / 2, 36).find((n) => !header.contains(n) && !n.closest('.menu'));
     header.classList.toggle('is-dark', !!(el && el.closest('.light')));
   };
   addEventListener('scroll', tone, { passive: true }); addEventListener('resize', tone); tone();
@@ -266,68 +264,10 @@ function layout() {
   }, { passive: true });
 }
 
-/* ---------- Curtain: preloader and page transitions ---------- */
-const curtain = $('#curtain');
-const cWord = $('.curtain__word', curtain);
-const cText = $('span', cWord);
-
-async function intro() {
-  document.documentElement.classList.add('lock');
-  const first = current === 'index.html' && !sessionStorage.getItem('seen');
-  if (first) {
-    cText.textContent = PRELOAD_WORDS[0];
-    await wait(150);
-    cWord.classList.add('is-on');
-    await wait(800);
-    for (let i = 1; i < PRELOAD_WORDS.length; i++) {
-      cText.textContent = PRELOAD_WORDS[i];
-      if (i === PRELOAD_WORDS.length - 1) { cWord.classList.add('is-final'); await wait(1300); }
-      else await wait(560);
-    }
-    sessionStorage.setItem('seen', '1');
-  } else {
-    cText.textContent = document.body.dataset.label || PAGES[current] || '';
-    cWord.classList.add('is-on');
-    await wait(550);
-  }
-  lift();
-}
-function lift() {
-  curtain.classList.remove('is-rising');
-  curtain.classList.add('is-up');
-  cWord.classList.remove('is-on');
-  document.documentElement.classList.remove('lock');
-  setTimeout(() => {
-    reveal();
-    document.body.classList.add('is-in');
-    dispatchEvent(new Event('page:in'));
-  }, 250);
-}
-function leave(href) {
-  const file = /(^|\/)blog\//.test(href) ? 'blog/' : href.split('/').pop().split(/[?#]/)[0] || (href === '/' ? 'index.html' : 'blog/');
-  document.documentElement.classList.remove('menu-open');
-  cWord.classList.remove('is-final');
-  cText.textContent = PAGES[file] || '';
-  curtain.classList.add('is-below');
-  curtain.classList.remove('is-up');
-  void curtain.offsetHeight;
-  curtain.classList.remove('is-below');
-  curtain.classList.add('is-rising');
-  setTimeout(() => cWord.classList.add('is-on'), 250);
-  setTimeout(() => { location.href = href; }, 800);
-}
-function links() {
-  document.addEventListener('click', (e) => {
-    const a = e.target.closest('a[href]');
-    if (!a || a.target || e.metaKey || e.ctrlKey || e.shiftKey || e.defaultPrevented) return;
-    const href = a.getAttribute('href');
-    if (/^(https?:|mailto:|tel:)/.test(href) || !/(\.html|\/)([?#].*)?$/.test(href)) return;
-    const to = new URL(a.href);
-    if (to.pathname === location.pathname && to.search === location.search && to.hash) return;
-    e.preventDefault();
-    leave(href);
-  });
-  addEventListener('pageshow', (e) => { if (e.persisted) lift(); });
+/* ---------- Появление страницы (без прелоадера и шторки между страницами) ---------- */
+function start() {
+  reveal();
+  document.body.classList.add('is-in');
 }
 
 /* ---------- Reveal on scroll ---------- */
@@ -528,7 +468,6 @@ function companyPage() {
   const i = bySlug >= 0 ? bySlug : clamp(parseInt(q, 10) || 1, 1, n) - 1;
   const c = COMPANIES[i], ni = (i + 1) % n, nc = COMPANIES[ni];
   document.title = `${c.title} — Агаси Аракелян`;
-  document.body.dataset.label = c.title;
   root.innerHTML = `
     <section class="phero">
       <div class="wrap">
@@ -647,7 +586,6 @@ function lessonPage() {
   const [id, n, t] = LESSONS[k];
   const prev = LESSONS[k - 1], next = LESSONS[k + 1];
   document.title = `${n} — ${t} — Агаси Аракелян`;
-  document.body.dataset.label = n;
   root.innerHTML = `
     <section class="phero phero--post">
       <div class="wrap">
@@ -748,5 +686,4 @@ chapters();
 accordion();
 magnet();
 onScroll();
-links();
-intro();
+start();
