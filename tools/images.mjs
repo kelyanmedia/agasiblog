@@ -9,10 +9,18 @@ import { parseArticle, figHeight } from './md.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..');
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const force = process.argv.includes('--covers');
+// node tools/images.mjs --redo=часть-имени — перерисовать уже готовую картинку
+const redo = (process.argv.find((a) => a.startsWith('--redo=')) || '').slice(7);
 const jobs = [];
-const add = (file, size, data, always) => { const f = path.join(ROOT, file); if (!fs.existsSync(f) || always) jobs.push({ f, size, data }); };
+const add = (file, size, data, always) => { const f = path.join(ROOT, file); if (!fs.existsSync(f) || always || (redo && file.includes(redo))) jobs.push({ f, size, data }); };
 add('assets/img/og.jpg', [1200, 630], { k: 'og' });
-add('assets/img/agasi/avatar.jpg', [240, 240], { k: 'avatar' });
+add('assets/img/agasi/face.jpg', [320, 320], { k: 'avatar' });
+// вертикальные карточки кейсов: в узких рамках горизонтальная картинка теряла половину цифры
+[['microloans', '$3,3', 'цена лида при годовом бюджете $2\u00a0700', 'Microloans', 'PPC · Узбекистан'], ['yahmo', '6,72', 'ROAS при бюджете €21\u00a0000 за год, CPA\u00a0€28', 'Yahmo', 'PPC · Европа'],
+  ['camellia', '+264%', 'рост пользователей за 13 месяцев', 'Camellia', 'PPC · Украина']].forEach(([k, ...v], i) => add(`assets/img/co/cases/km-${k}-p.jpg`, [1200, 1600], { k: 'case', v, i }));
+// горизонтальные снимки целиком на размытом фоне для страницы «Мой путь»
+for (const [out, src] of [['path-marketing', 'yt/M4M20rLJuc8.jpg'], ['path-clients', 'yt/VXh4b27mvEU.jpg'], ['path-team', 'co/team.webp'], ['path-focus', 'yt/BM6TOJc5e6g.jpg']]) add(`assets/img/agasi/${out}.jpg`, [1120, 1280], { k: 'frame', src: 'assets/img/' + src });
+add('assets/img/co/cover-ww-c.jpg', [1200, 1500], { k: 'lift', src: 'assets/img/co/cover-ww-p.jpg', y: -290, bg: 'radial-gradient(ellipse 75% 60% at 50% 33%,#4f80d6 0%,#3a62c6 38%,#2b4db4 70%,#2643a6 100%)' });
 const dir = path.join(ROOT, 'content/articles');
 for (const file of fs.readdirSync(dir).filter((x) => x.endsWith('.md'))) {
   const a = parseArticle(fs.readFileSync(path.join(dir, file), 'utf8'), file), slug = a.slug || file.replace(/\.md$/, ''), d = `assets/img/blog/${slug}`;

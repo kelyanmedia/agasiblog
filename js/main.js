@@ -90,7 +90,7 @@ function count(el) {
 
 /* ---------- Media: video on hover, or an image sequence as a stand-in ---------- */
 function media(el) {
-  if (el.dataset.ready) return;
+  if (el.dataset.ready || !el.dataset.seq) return;
   el.dataset.ready = '1';
   const seq = (el.dataset.seq || '').split(',').filter(Boolean);
   const src = el.dataset.video;
@@ -102,6 +102,8 @@ function media(el) {
   el.innerHTML = seq.map((s, i) => (i === 0 && first ? '' : `<img src="${s}" alt=""${i === 0 ? ' class="on"' : ' loading="lazy"'}>`)).join('')
     + (src ? `<video src="${src}" muted loop playsinline preload="none"></video>` : `<div class="media__bars">${seq.map(() => '<i></i>').join('')}</div>`);
   if (first) el.prepend(first);
+  const pos = (el.dataset.pos || '').split(',');
+  $$('img', el).forEach((im, i) => { if (pos[i]) im.style.objectPosition = pos[i]; });
   const imgs = $$('img', el), bars = $$('.media__bars i', el), video = $('video', el);
   let idx = 0, timer;
   const show = (n) => {

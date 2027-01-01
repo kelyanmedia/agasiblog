@@ -5,7 +5,8 @@ description: Наказывает ли Google за тексты, написан�
 lead: Одни боятся, что поиск вычислит нейросеть и накажет. Другие выкладывают по сто статей в день. Правила Google не на стороне ни тех ни других.
 cat: SEO и GEO
 tag: Правила поиска
-date: 2027-01-01
+date: 2026-10-26
+updated: 2027-01-01
 order: 35
 covertext: ИИ-тексты: где граница
 related: kak-sdelat-tekst-neyroseti-zhivym, pochemu-upal-trafik

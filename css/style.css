@@ -1160,3 +1160,5 @@ a.store { border-style: solid; } a.store:hover { background: var(--accent); bord
 @media (max-width: 760px) { .lpoints { grid-template-columns: 1fr; } }
 .phero.light + .sec.light { margin-top: -1px; }
 @media (max-width: 480px) { .phero--post h1 { font-size: 9vw; } }
+/* на телефоне широкие кейсы стоят столбиком: картинка целиком, подпись под ней */
+@media (max-width: 599px) { .ccases--wide .ccase { display: flex; } .ccases--wide .ccase__img { aspect-ratio: var(--ar); min-height: 0; } }

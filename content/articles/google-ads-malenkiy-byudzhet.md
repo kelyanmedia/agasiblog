@@ -5,7 +5,8 @@ description: Можно ли запустить контекстную рекл�
 lead: Маленький бюджет не приговор. Он просто не прощает лишнего: широких запросов, пяти кампаний сразу и сайта без телефона. Покажу, как считать и что отрезать.
 cat: Маркетинг и реклама
 tag: Google Ads
-date: 2027-01-01
+date: 2026-12-26
+updated: 2027-01-01
 order: 3
 covertext: Google Ads на 200 долларов
 related: geo-kak-popast-v-otvety-neyrosetey, kak-pisat-promty

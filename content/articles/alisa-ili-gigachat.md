@@ -6,6 +6,7 @@ lead: Оба говорят по-русски, оба бесплатны для 
 cat: Нейросети
 tag: Российские нейросети
 date: 2027-01-01
+updated: 2027-01-01
 order: 4
 covertext: Алиса или GigaChat
 related: kakuyu-neyroset-vybrat, deepseek-chto-umeet

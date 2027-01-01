@@ -5,7 +5,8 @@ description: Как начать работать с DeepSeek, для чего �
 lead: DeepSeek за год обогнал по интересу почти всех, кроме ChatGPT. Разберёмся без восторгов: на чём он силён, где его лучше не использовать и что говорит его политика данных.
 cat: Нейросети
 tag: DeepSeek
-date: 2027-01-01
+date: 2026-12-14
+updated: 2027-01-01
 order: 3
 covertext: DeepSeek без восторгов
 related: kakuyu-neyroset-vybrat, chto-nelzya-zagruzhat-v-neyroset

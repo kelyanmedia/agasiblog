@@ -5,7 +5,8 @@ description: Что такое режим ИИ в Google, как его откр
 lead: Google научился отвечать, а не только давать ссылки. Разберём, где это экономит время, а где обычная выдача по-прежнему честнее и быстрее.
 cat: Нейросети
 tag: Google
-date: 2027-01-01
+date: 2026-09-14
+updated: 2027-01-01
 order: 17
 covertext: Режим ИИ в Google
 related: geo-kak-popast-v-otvety-neyrosetey, pochemu-neyroset-vydumyvaet

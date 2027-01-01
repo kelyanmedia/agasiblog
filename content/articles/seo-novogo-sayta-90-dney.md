@@ -5,7 +5,8 @@ description: С чего начать SEO нового сайта: индекс�
 lead: Новый сайт никто не ждёт. Поиск о нём не знает, ссылок нет, статей мало. Зато есть редкое преимущество: можно сразу сделать правильно, а не переделывать чужие ошибки.
 cat: SEO и GEO
 tag: Новый сайт
-date: 2027-01-01
+date: 2026-12-11
+updated: 2027-01-01
 order: 33
 covertext: SEO: первые 90 дней
 related: kak-sobrat-zaprosy-besplatno, geo-kak-popast-v-otvety-neyrosetey

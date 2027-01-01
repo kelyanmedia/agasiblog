@@ -6,6 +6,7 @@ lead: Вокруг GEO уже вырос рынок обещаний. Откры
 cat: SEO и GEO
 tag: GEO
 date: 2027-01-01
+updated: 2027-01-01
 order: 5
 covertext: Как попасть в ответы нейросетей
 related: google-ads-malenkiy-byudzhet, kak-pisat-promty

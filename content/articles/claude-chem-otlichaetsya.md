@@ -6,6 +6,7 @@ lead: За год число поисков Claude в Яндексе вырос�
 cat: Нейросети
 tag: Claude
 date: 2027-01-01
+updated: 2027-01-01
 order: 5
 covertext: Claude: кому он подойдёт
 related: kakuyu-neyroset-vybrat, vaybkoding-chto-eto

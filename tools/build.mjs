@@ -165,14 +165,14 @@ function postPage(p) {
   <div class="art__top${p.cover ? '' : ' art__top--solo'}"><div>
   <h1>${esc(p.title)}</h1>
   ${p.lead ? `<p class="art__lead">${esc(p.lead)}</p>` : ''}
-  <div class="art__meta"><img src="assets/img/agasi/avatar.jpg" width="44" height="44" alt=""><span><a href="/path/">Агаси Аракелян</a><small><time datetime="${p.date}">${ruDate(p.date)}</time> · ${Math.max(1, Math.round(words / 180))} мин чтения${p.views ? ` · ${num(p.views)} просмотров` : ''}</small></span></div>
+  <div class="art__meta"><img src="assets/img/agasi/face.jpg" width="44" height="44" alt=""><span><a href="/path/">Агаси Аракелян</a><small><time datetime="${p.date}">${ruDate(p.date)}</time> · ${Math.max(1, Math.round(words / 180))} мин чтения${p.views ? ` · ${num(p.views)} просмотров` : ''}</small></span></div>
   </div>${p.cover ? `<div class="art__cover"><img src="${p.cover}" ${isArticle ? 'width="1200" height="675" ' : ''}alt="${esc(p.coveralt || p.title)}" fetchpriority="high"></div>` : ''}</div>
 </div></header>
 <div class="art__body light"><div class="wrap art__grid${toc.length > 2 ? '' : ' art__grid--solo'}">
   ${toc.length > 2 ? `<aside class="toc"><b>В статье</b><ol>${toc.map((t) => `<li><a href="${p.url}#${t.id}">${esc(t.text)}</a></li>`).join('')}</ol></aside>` : ''}
   <div class="txt">
 ${html}
-${videosFor(p.slug).length ? `    <p class="seealso"><strong>Видео по теме:</strong> ${videosFor(p.slug).slice(0, 2).map((l) => `<a href="${l.url}">${esc(l.t)}</a>`).join(', ')}</p>\n` : ''}    <aside class="author"><img src="assets/img/agasi/avatar.jpg" width="96" height="96" alt="Агаси Аракелян"><div><b>Агаси Аракелян</b><p>Основатель KelyanMedia, развивает Enter Group и WhiteWay. Пишет о маркетинге, ИИ и карьере.</p><p><a href="https://t.me/agasiarakelyan" target="_blank" rel="noopener">Telegram</a> · <a href="https://www.youtube.com/@agasimain" target="_blank" rel="noopener">YouTube</a> · <a href="/path/">Об авторе</a></p></div></aside>
+${videosFor(p.slug).length ? `    <p class="seealso"><strong>Видео по теме:</strong> ${videosFor(p.slug).slice(0, 2).map((l) => `<a href="${l.url}">${esc(l.t)}</a>`).join(', ')}</p>\n` : ''}    <aside class="author"><img src="assets/img/agasi/face.jpg" width="96" height="96" alt="Агаси Аракелян"><div><b>Агаси Аракелян</b><p>Основатель KelyanMedia, развивает Enter Group и WhiteWay. Пишет о маркетинге, ИИ и карьере.</p><p><a href="https://t.me/agasiarakelyan" target="_blank" rel="noopener">Telegram</a> · <a href="https://www.youtube.com/@agasimain" target="_blank" rel="noopener">YouTube</a> · <a href="/path/">Об авторе</a></p></div></aside>
   </div>
 </div></div>
 </article>

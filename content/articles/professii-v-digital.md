@@ -5,7 +5,8 @@ description: Какие профессии есть в digital и чем люд�
 lead: «Хочу в диджитал» примерно то же, что «хочу в больницу». Кем: хирургом, поваром, администратором? Пройдём по кабинетам и посмотрим, кто что делает во вторник.
 cat: Работа и карьера
 tag: Профессии
-date: 2027-01-01
+date: 2026-10-17
+updated: 2027-01-01
 order: 45
 covertext: Кто есть кто в digital
 related: kakie-professii-menyaet-ii, kak-nachat-izuchat-marketing

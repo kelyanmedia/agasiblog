@@ -91,7 +91,7 @@ export const COMPANIES = [
   {
     slug: 'whiteway', ratio: '1440 / 760', tag: 'SMM-агентство', title: 'WhiteWay', accent: 'соцсети',
     site: 'https://whiteway.uz/', siteName: 'whiteway.uz',
-    cover: CO + 'cover-ww-p.jpg', wide: CO + 'cover-ww-w.jpg',
+    cover: CO + 'cover-ww-c.jpg', wide: CO + 'cover-ww-w.jpg',
     desc: 'SMM, таргет и личный бренд под ключ',
     lead: 'SMM-агентство полного цикла: ведём соцсети, запускаем таргет и строим личные бренды. Фокус — заявки и продажи, а не лайки ради лайков.',
     about: 'Сильная сторона — аналитика: решения принимаются на основе данных, а в коммуникацию с аудиторией внедряются ИИ-агенты. Опыт в B2B и B2C, основные площадки — Instagram и Facebook.',
@@ -199,7 +199,12 @@ export const companyUrl = (c) => `/companies/${c.slug}/`;
 const NAV = [['companies', '/companies/', 'Мои компании'], ['path', '/path/', 'Мой путь'], ['materials', '/materials/', 'Полезные материалы'], ['app', '/app/', 'Приложение'], ['blog', '/blog/', 'Блог'], ['contact', '/contact/', 'Связь']];
 const navLinks = (on) => NAV.map(([k, u, t]) => `<a href="${u}"${k === on ? ' class="is-active"' : ''}>${t}</a>`).join('');
 // картинка-обложка сразу в HTML, остальные кадры добавляет js/main.js
-const mediaBox = (seq, alt) => `<div class="media" data-seq="${[].concat(seq).join(',')}" data-video=""><img class="on" src="${[].concat(seq)[0]}" alt="${esc(alt)}"></div>`;
+// куда смотреть в кадре, когда рамка у́же снимка: главный предмет не должен уходить за край
+const POS = { 'cases/ww-bq': '15% 50%', 'cases/ww-estet': '57% 50%', 'cases/ww-f-gost': '84% 50%', 'cases/eg-': '50% 0' };
+const posOf = (src) => (Object.entries(POS).find(([k]) => src.includes(k)) || [])[1] || '';
+const mediaBox = (seq, alt) => `<div class="media" data-seq="${seq.join(',')}" data-pos="${seq.map(posOf).join(',')}" data-video=""><img class="on" src="${seq[0]}" alt="${esc(alt)}"></div>`;
+// один кадр: на телефоне вертикальная обложка, на компьютере широкая
+const mediaOne = (c, alt) => `<div class="media"><picture><source media="(max-width: 700px)" srcset="${c.cover.replace('-c.jpg', '-p.jpg')}"><img class="on" src="${c.wide}" alt="${esc(alt)}"></picture></div>`;
 
 export const header = (on) => `<header class="header">
   <a class="logo" href="/"><b>©</b> Агаси Аракелян</a>
@@ -248,7 +253,7 @@ export const footer = (on) => `<footer class="footer" id="contact">
 </footer>`;
 
 /* ---------- главная: карусель компаний ---------- */
-const seqOf = (c) => [c.cover, ...c.cases.slice(0, 3).map((x) => x[3])];
+const seqOf = (c) => [c.cover, ...c.cases.slice(0, 3).map((x) => (x[3].includes('/km-') ? x[3].replace('.jpg', '-p.jpg') : x[3]))];
 export const reelCards = () => COMPANIES.map((c, i) => `
   <a class="card" href="${companyUrl(c)}" data-hover>
     ${mediaBox(seqOf(c), `${c.title} — ${c.tag}`)}
@@ -291,7 +296,7 @@ export function companyMain(i) {
 </section>
 <section class="wrap">
   <div class="cmedia" data-hover data-cursor="Смотреть" data-clip>
-    ${mediaBox(c.wide, `${c.title}: ${c.desc}`)}
+    ${mediaOne(c, `${c.title}: ${c.desc}`)}
   </div>
 </section>
 <section class="sec">
@@ -322,7 +327,7 @@ export function companyMain(i) {
       <span class="eyebrow" data-reveal>Кейсы · ${pad2(c.cases.length)}</span>
       <h2 data-split>${i === 2 ? 'События, которые мы сделали.' : 'С кем работали и какие результаты.'}</h2>
     </div>
-    <div class="ccases" style="--ar:${c.ratio}">
+    <div class="ccases${c.ratio.split('/').reduce((a, b) => a / b) > 1 ? ' ccases--wide' : ''}" style="--ar:${c.ratio}">
       ${c.cases.map(([t, s, p, img, url], k) => `
       <${url ? `a href="${url}" target="_blank" rel="noopener"` : 'div'} class="ccase" data-reveal style="--d:${(k % 3) * 0.06}s">
         <div class="ccase__img"><img src="${img}" alt="${esc(`${t} — кейс ${c.title}`)}" loading="lazy">${url ? '<span class="ccase__go">↗</span>' : ''}</div>
@@ -333,7 +338,7 @@ export function companyMain(i) {
   </div>
 </section>
 <a class="cnext" href="${companyUrl(nc)}" data-hover>
-  ${mediaBox(nc.wide, nc.title)}
+  ${mediaOne(nc, nc.title)}
   <div class="wrap cnext__in">
     <span class="eyebrow">Следующая компания — ${pad2(ni + 1)}</span>
     <div class="cnext__t">${nc.title} <span>↗</span></div>

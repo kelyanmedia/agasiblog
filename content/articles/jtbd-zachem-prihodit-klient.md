@@ -5,7 +5,8 @@ description: Что такое Jobs to Be Done, чем «работа» отли
 lead: Люди покупают не продукт. Они нанимают его, чтобы что-то изменить в своей жизни. Если узнать, что именно, половина рекламы пишется сама.
 cat: Маркетинг и реклама
 tag: JTBD
-date: 2027-01-01
+date: 2026-12-01
+updated: 2027-01-01
 order: 22
 covertext: За чем приходит клиент
 related: intervyu-s-klientom, kak-nachat-izuchat-marketing
